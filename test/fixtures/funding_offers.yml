@@ -1,0 +1,44 @@
+# == Schema Information
+#
+# Table name: funding_offers
+#
+#  id                     :integer          not null, primary key
+#  expires_at             :datetime
+#  factor_rate            :decimal(, )
+#  offered_amount         :decimal(, )
+#  status                 :string
+#  term_weeks             :integer
+#  total_payback          :decimal(, )
+#  weekly_payment         :decimal(, )
+#  created_at             :datetime         not null
+#  updated_at             :datetime         not null
+#  funding_application_id :integer          not null
+#
+# Indexes
+#
+#  index_funding_offers_on_funding_application_id  (funding_application_id)
+#
+# Foreign Keys
+#
+#  funding_application_id  (funding_application_id => funding_applications.id)
+#
+
+one:
+  funding_application: one
+  offered_amount: 9.99
+  factor_rate: 9.99
+  term_weeks: 1
+  weekly_payment: 9.99
+  total_payback: 9.99
+  status: MyString
+  expires_at: 2025-12-16 00:26:45
+
+two:
+  funding_application: two
+  offered_amount: 9.99
+  factor_rate: 9.99
+  term_weeks: 1
+  weekly_payment: 9.99
+  total_payback: 9.99
+  status: MyString
+  expires_at: 2025-12-16 00:26:45

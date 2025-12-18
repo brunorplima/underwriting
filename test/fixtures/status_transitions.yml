@@ -1,0 +1,38 @@
+# == Schema Information
+#
+# Table name: status_transitions
+#
+#  id                     :integer          not null, primary key
+#  from_status            :string
+#  notes                  :text
+#  to_status              :string
+#  transitioned_at        :datetime
+#  transitioned_by        :string
+#  created_at             :datetime         not null
+#  updated_at             :datetime         not null
+#  funding_application_id :integer          not null
+#
+# Indexes
+#
+#  index_status_transitions_on_funding_application_id  (funding_application_id)
+#
+# Foreign Keys
+#
+#  funding_application_id  (funding_application_id => funding_applications.id)
+#
+
+one:
+  funding_application: one
+  from_status: MyString
+  to_status: MyString
+  transitioned_by: MyString
+  notes: MyText
+  transitioned_at: 2025-12-17 23:33:52
+
+two:
+  funding_application: two
+  from_status: MyString
+  to_status: MyString
+  transitioned_by: MyString
+  notes: MyText
+  transitioned_at: 2025-12-17 23:33:52

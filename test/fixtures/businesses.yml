@@ -1,0 +1,27 @@
+# == Schema Information
+#
+# Table name: businesses
+#
+#  id                 :integer          not null, primary key
+#  annual_revenue     :decimal(, )
+#  email              :string
+#  industry           :string
+#  name               :string
+#  years_in_operation :integer
+#  created_at         :datetime         not null
+#  updated_at         :datetime         not null
+#
+
+one:
+  name: MyString
+  email: MyString
+  annual_revenue: 9.99
+  years_in_operation: 1
+  industry: MyString
+
+two:
+  name: MyString
+  email: MyString
+  annual_revenue: 9.99
+  years_in_operation: 1
+  industry: MyString

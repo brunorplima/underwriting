@@ -35,14 +35,6 @@ class BusinessService
     reasons
   end
 
-  def total_remaining_balance
-    funded_applications = @business.funding_applications.funded
-    payments = @business.payments
-    total_funded_amount = funded_applications.sum(:requested_amount)
-    total_payments_amount = payments.sum(:amount)
-    total_funded_amount - total_payments_amount
-  end
-
   def risk_score
     @years_in_operation_score + @annual_revenue_score + @payment_history_score + @debt_load_score
   end
@@ -60,9 +52,9 @@ class BusinessService
     {
       years_in_operation: @business.years_in_operation,
       annual_revenue: @business.annual_revenue,
-      funded_applications: applications.funded.count,
-      paid_off_applications: applications.paid_off.to_a.count,
-      total_remaining_balance: total_remaining_balance
+      funded_applications: @business.funded_applications_count,
+      paid_off_applications: @business.paid_off_applications_count,
+      total_remaining_balance: @business.total_remaining_balance
     }
   end
 
@@ -109,8 +101,8 @@ class BusinessService
   end
 
   def set_payment_history_risk_score
-    paid_off_apps_count = applications.paid_off.to_a.count
-    funded_count = applications.funded.count
+    paid_off_apps_count = @business.paid_off_applications_count
+    funded_count = @business.funded_applications_count
     if funded_count == 0
       @payment_history_score = 15
     else
@@ -119,7 +111,7 @@ class BusinessService
   end
 
   def set_debt_load_risk_score
-    funded = applications.funded
+    funded = @business.funding_applications.funded
     total_balance = funded.sum(&:balance)
     if total_balance == 0
       @debt_load_score = 20
@@ -138,10 +130,6 @@ class BusinessService
     else
       @debt_load_score = 0
     end
-  end
-
-  def applications
-    @business.funding_applications
   end
 
   def set_operation_pass

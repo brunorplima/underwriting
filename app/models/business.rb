@@ -21,4 +21,24 @@ class Business < ApplicationRecord
   validates :annual_revenue, presence: true, numericality: { greater_than: 0 }
   validates :years_in_operation, presence: true, numericality: { greater_than_or_equal_to: 0 }
   validates :industry, presence: true
+
+  def total_remaining_balance
+    total_funded_amount - total_payments_amount
+  end
+
+  def paid_off_applications_count
+    funding_applications.paid_off.to_a.count
+  end
+
+  def funded_applications_count
+    funding_applications.funded.count
+  end
+
+  def total_funded_amount
+    funding_applications.funded.sum(:requested_amount)
+  end
+
+  def total_payments_amount
+    payments.sum(:amount)
+  end
 end

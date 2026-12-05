@@ -23,10 +23,7 @@ module Api
       end
 
       def eligibility
-        render json: {
-          is_eligible: @service.eligible?,
-          reasons: @service.eligibility_reasons
-        }
+        render json: EligibilityCheck.call(business:)
       end
 
       def payment_dashboard

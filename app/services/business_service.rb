@@ -1,7 +1,4 @@
 class BusinessService
-  OPERATION_FAIL_MESSAGE = 'Business must be in operation for at least 1 year'.freeze
-  REVENUE_FAIL_MESSAGE = 'Annual revenue must be at least $50,000'.freeze
-  APPLICATIONS_FAIL_MESSAGE = 'Business must not have more than 2 applications in ongoing process'.freeze
 
   LOW_RISK_CATEGORY = 'Low Risk'.freeze
   MEDIUM_RISK_CATEGORY = 'Medium Risk'.freeze
@@ -11,28 +8,10 @@ class BusinessService
   def initialize(business)
     @business = business
 
-    set_operation_pass
-    set_revenue_pass
-    set_applications_pass
-
     set_years_in_operation_risk_score
     set_annual_revenue_risk_score
     set_payment_history_risk_score
     set_debt_load_risk_score
-  end
-
-  def eligible?
-    @operation_pass && @revenue_pass && @applications_pass
-  end
-
-  def eligibility_reasons
-    reasons = []
-
-    reasons.push OPERATION_FAIL_MESSAGE unless @operation_pass
-    reasons.push REVENUE_FAIL_MESSAGE unless @revenue_pass
-    reasons.push APPLICATIONS_FAIL_MESSAGE unless @applications_pass
-
-    reasons
   end
 
   def risk_score
@@ -132,17 +111,5 @@ class BusinessService
     else
       @debt_load_score = 0
     end
-  end
-
-  def set_operation_pass
-    @operation_pass = business.years_in_operation >= 1
-  end
-
-  def set_revenue_pass
-    @revenue_pass = business.annual_revenue >= 50000
-  end
-
-  def set_applications_pass
-    @applications_pass = business.funding_applications.where(status: ['pending', 'under_review']).count <= 2
   end
 end

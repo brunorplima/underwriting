@@ -59,6 +59,7 @@ class FundingApplication < ApplicationRecord
   end
 
   def payment_status
+    return nil unless funded?
     return PAID_OFF_SITUATION if balance == 0
     return IN_PROGRESS_SITUATION if balance > 0 && balance < requested_amount
     NO_PAYMENTS_SITUATION

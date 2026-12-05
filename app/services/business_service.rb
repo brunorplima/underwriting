@@ -50,11 +50,11 @@ class BusinessService
 
   def business_risk_details
     {
-      years_in_operation: @business.years_in_operation,
-      annual_revenue: @business.annual_revenue,
-      funded_applications: @business.funded_applications_count,
-      paid_off_applications: @business.paid_off_applications_count,
-      total_remaining_balance: @business.total_remaining_balance
+      years_in_operation: business.years_in_operation,
+      annual_revenue: business.annual_revenue,
+      funded_applications: business.funded_applications_count,
+      paid_off_applications: business.paid_off_applications_count,
+      total_remaining_balance: business.total_remaining_balance
     }
   end
 
@@ -72,14 +72,16 @@ class BusinessService
 
   private
 
+  attr_reader :business
+
   def set_years_in_operation_risk_score
-    if @business.years_in_operation == 0
+    if business.years_in_operation == 0
       @years_in_operation_score = 0
-    elsif @business.years_in_operation >= 1 && @business.years_in_operation <= 2
+    elsif business.years_in_operation >= 1 && business.years_in_operation <= 2
       @years_in_operation_score = 5
-    elsif @business.years_in_operation >= 3 && @business.years_in_operation <= 4
+    elsif business.years_in_operation >= 3 && business.years_in_operation <= 4
       @years_in_operation_score = 10
-    elsif @business.years_in_operation >= 5 && @business.years_in_operation <= 9
+    elsif business.years_in_operation >= 5 && business.years_in_operation <= 9
       @years_in_operation_score = 20
     else
       @years_in_operation_score = 25
@@ -87,13 +89,13 @@ class BusinessService
   end
 
   def set_annual_revenue_risk_score
-    if @business.annual_revenue < 50_000
+    if business.annual_revenue < 50_000
       @annual_revenue_score = 5
-    elsif @business.annual_revenue >= 50_000 && @business.annual_revenue <= 99_999
+    elsif business.annual_revenue >= 50_000 && business.annual_revenue <= 99_999
       @annual_revenue_score = 10
-    elsif @business.annual_revenue >= 100_000 && @business.annual_revenue <= 249_999
+    elsif business.annual_revenue >= 100_000 && business.annual_revenue <= 249_999
       @annual_revenue_score = 15
-    elsif @business.annual_revenue >= 250_000 && @business.annual_revenue <= 499_999
+    elsif business.annual_revenue >= 250_000 && business.annual_revenue <= 499_999
       @annual_revenue_score = 20
     else
       @annual_revenue_score = 25
@@ -101,8 +103,8 @@ class BusinessService
   end
 
   def set_payment_history_risk_score
-    paid_off_apps_count = @business.paid_off_applications_count
-    funded_count = @business.funded_applications_count
+    paid_off_apps_count = business.paid_off_applications_count
+    funded_count = business.funded_applications_count
     if funded_count == 0
       @payment_history_score = 15
     else
@@ -111,14 +113,14 @@ class BusinessService
   end
 
   def set_debt_load_risk_score
-    funded = @business.funding_applications.funded
+    funded = business.funding_applications.funded
     total_balance = funded.sum(&:balance)
     if total_balance == 0
       @debt_load_score = 20
       return
     end
     
-    ratio = total_balance / @business.annual_revenue
+    ratio = total_balance / business.annual_revenue
     if ratio < 0.01
       @debt_load_score = 20
     elsif ratio >= 0.01 && ratio <= 0.2
@@ -133,14 +135,14 @@ class BusinessService
   end
 
   def set_operation_pass
-    @operation_pass = @business.years_in_operation >= 1
+    @operation_pass = business.years_in_operation >= 1
   end
 
   def set_revenue_pass
-    @revenue_pass = @business.annual_revenue >= 50000
+    @revenue_pass = business.annual_revenue >= 50000
   end
 
   def set_applications_pass
-    @applications_pass = @business.funding_applications.where(status: ['pending', 'under_review']).count <= 2
+    @applications_pass = business.funding_applications.where(status: ['pending', 'under_review']).count <= 2
   end
 end

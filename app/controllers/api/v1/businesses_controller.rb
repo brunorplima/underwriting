@@ -9,16 +9,16 @@ module Api
       end
 
       def show
-        render json: @business
+        render json: business
       end
 
       def summary
-        applications = @business.funding_applications
+        applications = business.funding_applications
 
         render json: {
           funding_applications: applications,
           total_amount_requested: applications.sum(:requested_amount),
-          total_amount_funded: applications.funded.sum(:requested_amount)
+          total_amount_funded: business.total_funded_amount
         }, status: :ok
       end
 
@@ -30,7 +30,7 @@ module Api
       end
 
       def payment_dashboard
-        applications = @business.funding_applications
+        applications = business.funding_applications
 
         funded_app_json = ActiveModelSerializers::SerializableResource.new(
           applications.funded,
@@ -38,10 +38,10 @@ module Api
         )
 
         render json: {
-          total_amount_funded: applications.funded.sum(:requested_amount),
-          total_amount_paid: @business.payments.sum(:amount),
-          total_remaining_balance: @service.total_remaining_balance,
-          total_paid_off_applications: applications.count(&:paid_off?),
+          total_amount_funded: business.total_funded_amount,
+          total_amount_paid: business.total_payments_amount,
+          total_remaining_balance: business.total_remaining_balance,
+          total_paid_off_applications: business.paid_off_applications_count,
           total_in_progress_applications: applications.count(&:in_progress?),
           funded_applications: funded_app_json
         }
@@ -49,8 +49,8 @@ module Api
 
       def risk_profile
         render json: {
-        business_id: @business.id,
-        business_name: @business.name,
+        business_id: business.id,
+        business_name: business.name,
         risk_category: @service.risk_category,
         breakdown: @service.risk_breakdown,
         details: @service.business_risk_details
@@ -59,9 +59,11 @@ module Api
 
       private
 
+      attr_reader :business
+
       def set_business
         @business = Business.find(params[:id])
-        @service = BusinessService.new(@business)
+        @service = BusinessService.new(business)
       end
     end
   end

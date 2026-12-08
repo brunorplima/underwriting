@@ -27,6 +27,23 @@ class Api::V1::FundingOffersControllerTest < ActionDispatch::IntegrationTest
     @unrelated_offer = create_offer(other_application, offered_amount: 10_000)
   end
 
+  # Show
+
+  test "show returns only the offer's id and status" do
+    @offer.update!(status: "accepted")
+
+    get "/api/v1/funding_offers/#{@offer.id}"
+
+    assert_response :ok
+    assert_equal({ "id" => @offer.id, "status" => "accepted" }, JSON.parse(response.body))
+  end
+
+  test "show responds 404 for an offer that does not exist" do
+    get "/api/v1/funding_offers/0"
+
+    assert_response :not_found
+  end
+
   # Accept
 
   test "accepting an offer accepts it, declines competing offers and funds the application" do

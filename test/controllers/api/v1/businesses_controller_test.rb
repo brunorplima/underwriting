@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Characterization tests for the business eligibility, risk and payment endpoints.
+# Characterization tests for the business endpoints.
 #
 # They describe what the API returns today, through HTTP, so they stay valid while
 # the logic behind these endpoints is refactored. Expected values are written as
@@ -274,6 +274,94 @@ class Api::V1::BusinessesControllerTest < ActionDispatch::IntegrationTest
       %w[paid_off in_progress no_payments],
       body["funded_applications"].map { |application| application["payment_status"] }
     )
+  end
+
+  # Index and show
+
+  BUSINESS_KEYS = %w[id name email annual_revenue years_in_operation industry created_at updated_at].freeze
+
+  test "index lists every business" do
+    business = create_business(name: "Listed Business")
+
+    get "/api/v1/businesses"
+
+    assert_response :ok
+    body = JSON.parse(response.body)
+    assert_equal Business.count, body.size
+    listed = body.find { |entry| entry["id"] == business.id }
+    assert_equal BUSINESS_KEYS, listed.keys
+    assert_equal "Listed Business", listed["name"]
+  end
+
+  test "show returns the business" do
+    business = create_business(annual_revenue: 200_000, years_in_operation: 7)
+
+    get "/api/v1/businesses/#{business.id}"
+
+    assert_response :ok
+    body = JSON.parse(response.body)
+    assert_equal BUSINESS_KEYS, body.keys
+    assert_equal business.id, body["id"]
+    assert_equal "200000.0", body["annual_revenue"]
+    assert_equal 7, body["years_in_operation"]
+  end
+
+  test "show responds 404 for a business that does not exist" do
+    get "/api/v1/businesses/0"
+
+    assert_response :not_found
+  end
+
+  # Summary
+
+  test "summary lists every application with the requested and funded totals" do
+    business = create_business
+    funded = fund(business, 10_000, paid: 4_000)
+    pending = add_application(business, status: "pending", amount: 5_000)
+    declined = add_application(business, status: "declined", amount: 20_000)
+
+    body = get_json("summary", business)
+
+    assert_equal %w[funding_applications total_amount_requested total_amount_funded], body.keys
+    assert_equal [funded.id, pending.id, declined.id].sort, body["funding_applications"].map { |application| application["id"] }.sort
+    assert_equal "35000.0", body["total_amount_requested"] # every status, declined included
+    assert_equal "10000.0", body["total_amount_funded"]    # funded only
+  end
+
+  test "summary applications are plain records, without the payment status" do
+    business = create_business
+    fund(business, 10_000)
+
+    application = get_json("summary", business)["funding_applications"].first
+
+    assert_equal(
+      %w[id business_id requested_amount status purpose submitted_at created_at updated_at],
+      application.keys
+    )
+  end
+
+  test "summary of a business without applications has zero totals" do
+    assert_equal(
+      { "funding_applications" => [], "total_amount_requested" => "0.0", "total_amount_funded" => "0.0" },
+      get_json("summary", create_business)
+    )
+  end
+
+  test "summary leaves out other businesses' applications" do
+    business = create_business
+    add_application(business, status: "pending", amount: 5_000)
+    add_application(create_business, status: "pending", amount: 70_000)
+
+    body = get_json("summary", business)
+
+    assert_equal 1, body["funding_applications"].size
+    assert_equal "5000.0", body["total_amount_requested"]
+  end
+
+  test "summary responds 404 for a business that does not exist" do
+    get "/api/v1/businesses/0/summary"
+
+    assert_response :not_found
   end
 
   private

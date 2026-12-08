@@ -180,12 +180,28 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
     assert_response :bad_request
   end
 
-  # Current behaviour, a bug: the amount is compared to the balance before it is cast,
-  # so an amount sent as a string (any form-encoded request) raises, a 500 in production.
-  test "a payment amount sent as a string raises" do
-    assert_raises(ArgumentError) do
-      post "#{URL}/#{@funded.id}/payments", params: { amount: "10", payment_method: "ach", reference_number: "REF-2" }
+  test "a form-encoded payment, with the amount as a string, is recorded" do
+    post "#{URL}/#{@funded.id}/payments", params: { amount: "10.50", payment_method: "ach", reference_number: "REF-2" }
+
+    assert_response :created
+    assert_equal "10.5", JSON.parse(response.body)["payment"]["amount"]
+    assert_equal BigDecimal("5989.50"), @funded.reload.balance
+  end
+
+  test "a form-encoded payment larger than the balance is rejected" do
+    assert_no_payment_recorded do
+      post "#{URL}/#{@funded.id}/payments", params: { amount: "6000.01", payment_method: "ach", reference_number: "REF-2" }
     end
+
+    assert_response :unprocessable_content
+  end
+
+  test "a payment amount that is not a number responds 400" do
+    assert_no_payment_recorded do
+      post_json("#{URL}/#{@funded.id}/payments", amount: "ten", payment_method: "ach", reference_number: "REF-2")
+    end
+
+    assert_response :bad_request
   end
 
   # Offers
@@ -269,11 +285,33 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
     assert_response :not_found
   end
 
-  # Current behaviour, a bug: the offer params are compared as they arrive, so values
-  # sent as strings (any form-encoded request) raise, a 500 in production.
-  test "offer params sent as strings raise" do
-    assert_raises(ArgumentError) do
-      post "#{URL}/#{@approved.id}/offers", params: { offered_amount: "20000", factor_rate: "1.2", term_weeks: "12" }
+  test "a form-encoded offer, with the terms as strings, is created" do
+    post "#{URL}/#{@approved.id}/offers", params: { offered_amount: "20000", factor_rate: "1.2", term_weeks: "12" }
+
+    assert_response :created
+    body = JSON.parse(response.body)
+    assert_equal "24000.0", body["total_payback"]
+    assert_equal "2000.0", body["weekly_payment"]
+  end
+
+  test "form-encoded offer terms are validated like JSON ones" do
+    post "#{URL}/#{@approved.id}/offers", params: { offered_amount: "20000", factor_rate: "1.6", term_weeks: "12" }
+
+    assert_response :bad_request
+    assert_equal({ "error" => "Factor rate must be between 1.10 and 1.50" }, JSON.parse(response.body))
+  end
+
+  {
+    offered_amount: "lots",
+    factor_rate: "high",
+    term_weeks: "12.5"
+  }.each do |name, value|
+    test "an offer with a #{name} of #{value.inspect} responds 400" do
+      params = { offered_amount: 20_000, factor_rate: 1.2, term_weeks: 12 }.merge(name => value)
+
+      assert_no_difference(-> { FundingOffer.count }) { post_json("#{URL}/#{@approved.id}/offers", **params) }
+
+      assert_response :bad_request
     end
   end
 

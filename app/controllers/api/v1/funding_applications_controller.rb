@@ -36,13 +36,15 @@ module Api
           return
         end
 
-        if @service.payment_exceeds_balance(payment_params[:amount])
+        amount = decimal_param(:amount)
+
+        if @service.payment_exceeds_balance(amount)
           render json: { error: 'The payment amount exceeds the application balance' }, status: :unprocessable_content
           return
         end
 
         payment = @application.payments.create(
-          amount: payment_params[:amount],
+          amount: amount,
           payment_date: payment_params[:payment_date] || Time.now,
           payment_method: payment_params[:payment_method],
           reference_number: payment_params[:reference_number]
@@ -59,7 +61,8 @@ module Api
       end
 
       def offers
-        error_message = @service.validate_offer_params(params)
+        terms = offer_terms
+        error_message = @service.validate_offer_params(terms)
         if error_message.present?
           render json: { error: error_message }, status: :bad_request
           return
@@ -70,13 +73,14 @@ module Api
           return
         end
 
-        total_payback = params[:offered_amount] * params[:factor_rate]
-        weekly_payment = total_payback / params[:term_weeks]
+        total_payback = terms[:offered_amount] * terms[:factor_rate]
+        # Float division keeps the weekly payment exactly as before (not rounded to cents).
+        weekly_payment = total_payback.to_f / terms[:term_weeks]
 
         offer = @application.funding_offers.create(
-          offered_amount: params[:offered_amount],
-          factor_rate: params[:factor_rate],
-          term_weeks: params[:term_weeks],
+          offered_amount: terms[:offered_amount],
+          factor_rate: terms[:factor_rate],
+          term_weeks: terms[:term_weeks],
           weekly_payment: weekly_payment,
           total_payback: total_payback
         )
@@ -115,6 +119,28 @@ module Api
         unless Payment::PAYMENT_METHODS.include?(payment_params[:payment_method])
             raise ActionController::BadRequest, "Invalid payment method. Must be one of #{Payment::PAYMENT_METHODS.join(', ')}"
         end
+      end
+
+      # Params arrive as strings from form posts (and from JSON when quoted), so they are
+      # converted before any comparison. A value that is not a number is a bad request.
+      def decimal_param(name, source = payment_params)
+        BigDecimal(source[name].to_s)
+      rescue ArgumentError
+        raise ActionController::BadRequest, "#{name} must be a number"
+      end
+
+      def integer_param(name, source)
+        Integer(source[name].to_s, 10)
+      rescue ArgumentError
+        raise ActionController::BadRequest, "#{name} must be a whole number"
+      end
+
+      def offer_terms
+        {
+          offered_amount: decimal_param(:offered_amount, offer_params),
+          factor_rate: decimal_param(:factor_rate, offer_params),
+          term_weeks: integer_param(:term_weeks, offer_params)
+        }
       end
 
       def offer_params_presence

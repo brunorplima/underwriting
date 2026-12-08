@@ -51,6 +51,20 @@ class FundingOffer < ApplicationRecord
     status == ACCEPTED_STATUS
   end
 
+  def payment_schedule
+    remaining_balance = total_payback
+    today = Date.current
+    (1..term_weeks).map do |week|
+      remaining_balance -= weekly_payment
+      {
+        week: week,
+        payment_date: today + (week - 1) * 7,
+        payment_amount: weekly_payment,
+        remaining_balance: remaining_balance
+      }
+    end
+  end
+
   private
 
   def set_default_expired_at

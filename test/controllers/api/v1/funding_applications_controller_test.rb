@@ -131,7 +131,7 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
       post_json("#{URL}/#{@funded.id}/payments", amount: 6_000.01, payment_method: "ach", reference_number: "REF-2")
     end
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "The payment amount exceeds the application balance" }, JSON.parse(response.body))
   end
 
@@ -140,7 +140,7 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
       post_json("#{URL}/#{@approved.id}/payments", amount: 10, payment_method: "ach", reference_number: "REF-2")
     end
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Cannot submit payments to a non-funded application" }, JSON.parse(response.body))
   end
 
@@ -149,7 +149,7 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
       post_json("#{URL}/#{@funded.id}/payments", amount: 0, payment_method: "ach", reference_number: "REF-2")
     end
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Amount must be greater than 0" }, JSON.parse(response.body))
   end
 
@@ -158,7 +158,7 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
       post_json("#{URL}/#{@funded.id}/payments", amount: 10, payment_method: "ach", reference_number: "REF-1")
     end
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Reference number has already been taken" }, JSON.parse(response.body))
   end
 
@@ -243,7 +243,7 @@ class Api::V1::FundingApplicationsControllerTest < ActionDispatch::IntegrationTe
       post_json("#{URL}/#{@funded.id}/offers", offered_amount: 20_000, factor_rate: 1.2, term_weeks: 12)
     end
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Only approved applications can receive offers" }, JSON.parse(response.body))
   end
 

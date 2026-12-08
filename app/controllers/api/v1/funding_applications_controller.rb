@@ -32,12 +32,12 @@ module Api
 
       def payments
         if @application.status != FundingApplication::FUNDED_STATUS
-          render json: { error: 'Cannot submit payments to a non-funded application' }, status: :unprocessable_entity
+          render json: { error: 'Cannot submit payments to a non-funded application' }, status: :unprocessable_content
           return
         end
 
         if @service.payment_exceeds_balance(payment_params[:amount])
-          render json: { error: 'The payment amount exceeds the application balance' }, status: :unprocessable_entity
+          render json: { error: 'The payment amount exceeds the application balance' }, status: :unprocessable_content
           return
         end
 
@@ -54,7 +54,7 @@ module Api
             payment: payment
           }, status: :created
         else
-          render json: { error: payment.errors.full_messages.first }, status: :unprocessable_entity
+          render json: { error: payment.errors.full_messages.first }, status: :unprocessable_content
         end
       end
 
@@ -66,7 +66,7 @@ module Api
         end
 
         unless @application.approved?
-          render json: { error: 'Only approved applications can receive offers' }, status: :unprocessable_entity
+          render json: { error: 'Only approved applications can receive offers' }, status: :unprocessable_content
           return
         end
 
@@ -82,7 +82,7 @@ module Api
         )
 
         render json: offer, status: :created if offer.persisted?
-        render json: { error: offer.errors.full_messages.first }, status: :unprocessable_entity unless offer.persisted?
+        render json: { error: offer.errors.full_messages.first }, status: :unprocessable_content unless offer.persisted?
       end
 
       private

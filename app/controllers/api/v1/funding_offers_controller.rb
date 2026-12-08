@@ -9,7 +9,7 @@ class Api::V1::FundingOffersController < ApplicationController
     result = AcceptFundingOffer.call(offer: @offer)
 
     unless result.success?
-      render json: { error: result.error }, status: :unprocessable_entity
+      render json: { error: result.error }, status: :unprocessable_content
       return
     end
 
@@ -22,7 +22,7 @@ class Api::V1::FundingOffersController < ApplicationController
 
   def decline
     unless @offer.pending?
-      render json: { error: 'Only pending offers can be declined' }, status: :unprocessable_entity
+      render json: { error: 'Only pending offers can be declined' }, status: :unprocessable_content
       return
     end
 
@@ -37,7 +37,7 @@ class Api::V1::FundingOffersController < ApplicationController
     unless @offer.accepted?
       render json: {
         error: 'Payment schedule only available for accepted offers'
-      }, status: :unprocessable_entity
+      }, status: :unprocessable_content
       return
     end
 

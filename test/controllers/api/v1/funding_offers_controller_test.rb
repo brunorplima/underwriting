@@ -83,7 +83,7 @@ class Api::V1::FundingOffersControllerTest < ActionDispatch::IntegrationTest
 
     put "/api/v1/funding_offers/#{@offer.id}/accept"
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Only pending offers can be accepted" }, JSON.parse(response.body))
     assert_equal "declined", @offer.reload.status
     assert_equal "pending", @competing_offer.reload.status
@@ -95,7 +95,7 @@ class Api::V1::FundingOffersControllerTest < ActionDispatch::IntegrationTest
 
     put "/api/v1/funding_offers/#{@offer.id}/accept"
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Purpose can't be blank" }, JSON.parse(response.body))
     assert_equal "pending", @offer.reload.status
     assert_equal "pending", @competing_offer.reload.status
@@ -129,7 +129,7 @@ class Api::V1::FundingOffersControllerTest < ActionDispatch::IntegrationTest
 
     put "/api/v1/funding_offers/#{@offer.id}/decline"
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal({ "error" => "Only pending offers can be declined" }, JSON.parse(response.body))
     assert_equal "accepted", @offer.reload.status
   end
@@ -169,7 +169,7 @@ class Api::V1::FundingOffersControllerTest < ActionDispatch::IntegrationTest
   test "payment schedule is only available for accepted offers" do
     get "/api/v1/funding_offers/#{@offer.id}/payment_schedule"
 
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal(
       { "error" => "Payment schedule only available for accepted offers" },
       JSON.parse(response.body)

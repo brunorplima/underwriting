@@ -48,9 +48,7 @@ module Api
         render json: {
         business_id: business.id,
         business_name: business.name,
-        risk_category: @service.risk_category,
-        breakdown: @service.risk_breakdown,
-        details: @service.business_risk_details
+        **RiskAssessment.call(business:)
         }, status: :ok
       end
 
@@ -60,7 +58,6 @@ module Api
 
       def set_business
         @business = Business.find(params[:id])
-        @service = BusinessService.new(business)
       end
     end
   end

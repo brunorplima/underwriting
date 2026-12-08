@@ -29,6 +29,10 @@ class Payment < ApplicationRecord
   validates :payment_method, presence: true, inclusion: { in: PAYMENT_METHODS }
   validates :reference_number, presence: true, uniqueness: true
 
+  scope :on_funded_applications, -> do
+    where(funding_application: FundingApplication.funded)
+  end
+
   def is_overdue?
     payment_date < 30.day.ago.beginning_of_day
   end

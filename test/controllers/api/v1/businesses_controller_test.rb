@@ -109,13 +109,15 @@ class Api::V1::BusinessesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # KNOWN BUG, characterized on purpose: revenues between two tiers (like 99,999.50)
-  # match none of the ranges and fall through to the best score. When the bug is
-  # fixed this expectation should become 10.
-  test "annual revenue score for a revenue between tiers falls through to 25 (known bug)" do
-    business = create_business(annual_revenue: 99_999.50)
+  # Regression: the original if/elsif tiers left gaps between whole-dollar bounds
+  # (<= 99_999 and >= 100_000), so a revenue like 99,999.50 matched no tier and fell
+  # through to the best score (25). Fractional revenues must stay in the lower tier.
+  [99_999.50, 99_999.995].each do |revenue|
+    test "annual revenue score uses the lower tier for a revenue of #{revenue}" do
+      business = create_business(annual_revenue: revenue)
 
-    assert_equal 25, breakdown(business)["annual_revenue_score"]
+      assert_equal 10, breakdown(business)["annual_revenue_score"]
+    end
   end
 
   # Risk profile: payment history score
